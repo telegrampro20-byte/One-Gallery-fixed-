@@ -36,7 +36,7 @@ jobs:
           sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' $K
           sed -i 's|    compileOptions {|    compileOptions {\n        isCoreLibraryDesugaringEnabled = true|' $K
           printf '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")\n}\n' >> $K
-          printf '\nsubprojects {\n    afterEvaluate {\n        val a = project.extensions.findByName("android")\n        if (a != null) {\n            val m = a.javaClass.methods.firstOrNull { (it.name == "setCompileSdk" || it.name == "setCompileSdkVersion") && it.parameterTypes.size == 1 }\n            if (m != null) { try { m.invoke(a, 36) } catch (e: Exception) { } }\n        }\n    }\n}\n' >> android/build.gradle.kts
+          printf '\nsubprojects {\n    val sp = this\n    fun applyCompileSdk36() {\n        val a = sp.extensions.findByName("android") ?: return\n        val m = a.javaClass.methods.firstOrNull { (it.name == "setCompileSdk" || it.name == "setCompileSdkVersion") && it.parameterTypes.size == 1 } ?: return\n        try { m.invoke(a, 36) } catch (e: Exception) { println("compileSdk override failed for ${sp.name}: ${e.message}") }\n    }\n    if (sp.state.executed) applyCompileSdk36() else sp.afterEvaluate { applyCompileSdk36() }\n}\n' >> android/build.gradle.kts
           F=android/app/src/main/kotlin/com/onegallery/one_gallery/MainActivity.kt
           if [ -f "$F" ]; then sed -i 's/FlutterActivity/FlutterFragmentActivity/g' "$F"; fi
       - name: Dependencies
@@ -47,4 +47,5 @@ jobs:
         with:
           name: One-Gallery-APK
           path: build/app/outputs/flutter-apk/app-release.apk
-          
+
+        
